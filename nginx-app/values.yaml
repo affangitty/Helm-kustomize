@@ -1,0 +1,18 @@
+replicaCount: 2
+
+image:
+  repository: public.ecr.aws/nginx/nginx-unprivileged
+  tag: "1.27"
+
+message: "Hello from Helm v1"
+
+service:
+  port: 80
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi

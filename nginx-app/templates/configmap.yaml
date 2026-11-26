@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-nginx-page
+  labels:
+    app: {{ .Release.Name }}-nginx
+data:
+  index.html: |
+    <html>
+      <body>
+        <h1>{{ .Values.message }}</h1>
+        <p>release={{ .Release.Name }} revision={{ .Release.Revision }} image={{ .Values.image.tag }}</p>
+      </body>
+    </html>

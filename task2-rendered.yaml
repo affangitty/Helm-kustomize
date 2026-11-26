@@ -1,0 +1,92 @@
+---
+# Source: nginx-app/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-nginx-page
+  labels:
+    app: web-nginx
+data:
+  index.html: |
+    <html>
+      <body>
+        <h1>Hello from Helm v1</h1>
+        <p>release=web revision=1 image=1.27</p>
+      </body>
+    </html>
+
+---
+# Source: nginx-app/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-nginx
+  labels:
+    app: web-nginx
+spec:
+  type: ClusterIP
+  selector:
+    app: web-nginx
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+
+---
+# Source: nginx-app/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-nginx
+  labels:
+    app: web-nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-nginx
+  template:
+    metadata:
+      labels:
+        app: web-nginx
+      annotations:
+        # roll the pods when the page changes, a ConfigMap edit alone does not restart them
+        checksum/page: 17793a24d9b2d1b4eeb4ebfe8d816d0b39f013d91605de1daae670f2a1cac99e
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nginx
+          image: "public.ecr.aws/nginx/nginx-unprivileged:1.27"
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+            requests:
+              cpu: 25m
+              memory: 32Mi
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /var/cache/nginx
+      volumes:
+        - name: page
+          configMap:
+            name: web-nginx-page
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
